@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.pem
+*.env
+terraform.tfvars
+node_modules/
+bin/
+obj/
