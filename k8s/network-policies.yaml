@@ -4,7 +4,7 @@ metadata:
   name: allow-ingress-to-frontend
   namespace: boutique
 spec:
-  podSelector:
+  podSe lector:
     matchLabels:
       app: frontend
   policyTypes:
