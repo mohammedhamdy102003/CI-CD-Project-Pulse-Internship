@@ -4,7 +4,7 @@ metadata:
   name: allow-ingress-to-frontend
   namespace: boutique
 spec:
-  podSe lector:
+  podSelector:
     matchLabels:
       app: frontend
   policyTypes:
@@ -20,7 +20,6 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -41,7 +40,6 @@ spec:
       ports:
         - protocol: TCP
           port: 3550
-
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -62,7 +60,6 @@ spec:
       ports:
         - protocol: TCP
           port: 7000
-
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -83,7 +80,6 @@ spec:
       ports:
         - protocol: TCP
           port: 7070
-
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
