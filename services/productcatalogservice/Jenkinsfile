@@ -5,6 +5,10 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: 'main', url: 'https://github.com/mohammedhamdy102003/CI-CD-Project-Pulse-Internship.git'
+                          env.SHORT_SHA = sh(
+                        script: "git rev-parse --short HEAD",
+                        returnStdout: true
+                    ).trim()
             }
         }
 
@@ -55,6 +59,27 @@ stage('SonarQube Scan') {
                     waitForQualityGate abortPipeline: true
                 }
             }
+        }
+
+        stage('Build Docker Image'){
+            steps{
+                dir('services/productcatalogservice') {
+                    script {
+                        def imageName = "productcatalogservice:${env.SHORT_SHA}"
+                        sh "docker build -t ${imageName} ."
+                    }
+                }
+            }
+        }
+        stage('Trivy Scan') {
+            steps{
+                dir('services/productcatalogservice'){
+                    script{
+                        def imageName = "productcatalogservice:${env.SHORT_SHA}"
+                        sh "trivy image --exit-code 1 --severity HIGH,CRITICAL ${imageName}"
+                    }
+                }
+}            }
         }
     }
 }
