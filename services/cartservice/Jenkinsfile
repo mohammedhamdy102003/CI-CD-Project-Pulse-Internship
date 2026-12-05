@@ -1,0 +1,124 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/mohammedhamdy102003/CI-CD-Project-Pulse-Internship.git'
+                script {
+                    env.SHORT_SHA = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE:/src" \
+                      -w /src \
+                      mcr.microsoft.com/dotnet/sdk:10.0.100-noble \
+                      dotnet test services/cartservice/cartservice.sln --verbosity minimal
+                '''
+            }
+        }
+
+        stage('SonarQube Scan') {
+            steps {
+                withSonarQubeEnv('sonarqube-server') {
+                    sh '''
+                        docker run --rm \
+                          -e SONAR_HOST_URL="$SONAR_HOST_URL" \
+                          -e SONAR_AUTH_TOKEN="$SONAR_AUTH_TOKEN" \
+                          -v "$WORKSPACE:/src" \
+                          -w /src \
+                          mcr.microsoft.com/dotnet/sdk:10.0.100-noble \
+                          sh -c '
+                            export PATH="$PATH:/root/.dotnet/tools"
+                            dotnet tool install --global dotnet-sonarscanner
+                            dotnet sonarscanner begin \
+                              /k:"cartservice" \
+                              /d:sonar.host.url="$SONAR_HOST_URL" \
+                              /d:sonar.token="$SONAR_AUTH_TOKEN"
+                            dotnet build services/cartservice/cartservice.sln --no-incremental
+                            dotnet sonarscanner end /d:sonar.token="$SONAR_AUTH_TOKEN"
+                          '
+                    '''
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh "docker build -t cartservice:${env.SHORT_SHA} services/cartservice/src"
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                sh "trivy image --exit-code 1 --severity HIGH,CRITICAL cartservice:${env.SHORT_SHA}"
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    script {
+                        def localImage = "cartservice:${env.SHORT_SHA}"
+                        def remoteImage = "${env.DOCKER_USERNAME}/cartservice:${env.SHORT_SHA}"
+
+                        sh '''
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                        '''
+                        sh "docker tag ${localImage} ${remoteImage}"
+                        sh "docker push ${remoteImage}"
+                    }
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl set image deployment/cartservice \
+                          cartservice=mohammed102003/cartservice:${env.SHORT_SHA} \
+                          -n boutique
+                    """
+                }
+            }
+        }
+
+        stage('Verify Rollout') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl rollout status deployment/cartservice \
+                          -n boutique --timeout=120s
+                    """
+                }
+            }
+        }
+    }
+}
