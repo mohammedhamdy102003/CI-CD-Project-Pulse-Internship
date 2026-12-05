@@ -97,8 +97,7 @@ stage('Push Docker Image') {
         )]) {
             script {
                 def localImage = "productcatalogservice:${env.SHORT_SHA}"
-                def remoteImage = "${DOCKER_USERNAME}/productcatalogservice:${env.SHORT_SHA}"
-
+                def remoteImage = "${env.DOCKER_USERNAME}/productcatalogservice:${env.SHORT_SHA}"
                 sh '''
                     echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
                 '''
@@ -109,5 +108,35 @@ stage('Push Docker Image') {
         }
     }
 }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl set image deployment/productcatalogservice \
+                        server=mohammed102003/productcatalogservice:${env.SHORT_SHA} \
+                        -n boutique
+                    """
+                }
+            }
+        }
+
+        stage('Verify Rollout') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl rollout status deployment/productcatalogservice \
+                        -n boutique --timeout=120s
+                    """
+                }
+            }
+        }
+
     }
 }
