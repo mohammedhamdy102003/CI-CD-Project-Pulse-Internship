@@ -87,5 +87,27 @@ pipeline {
                 }
             }
         }
+
+stage('Push Docker Image') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-creds',
+            usernameVariable: 'DOCKER_USERNAME',
+            passwordVariable: 'DOCKER_PASSWORD'
+        )]) {
+            script {
+                def localImage = "productcatalogservice:${env.SHORT_SHA}"
+                def remoteImage = "${DOCKER_USERNAME}/productcatalogservice:${env.SHORT_SHA}"
+
+                sh '''
+                    echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                '''
+
+                sh "docker tag ${localImage} ${remoteImage}"
+                sh "docker push ${remoteImage}"
+            }
+        }
+    }
+}
     }
 }
