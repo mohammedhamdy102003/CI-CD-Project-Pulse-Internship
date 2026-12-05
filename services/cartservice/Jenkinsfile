@@ -31,12 +31,14 @@ pipeline {
                 withSonarQubeEnv('sonarqube-server') {
                     sh '''
                         docker run --rm \
+                          --network host \
                           -e SONAR_HOST_URL="$SONAR_HOST_URL" \
                           -e SONAR_AUTH_TOKEN="$SONAR_AUTH_TOKEN" \
                           -v "$WORKSPACE:/src" \
                           -w /src \
                           mcr.microsoft.com/dotnet/sdk:10.0.100-noble \
                           sh -c '
+                            set -e
                             export PATH="$PATH:/root/.dotnet/tools"
                             dotnet tool install --global dotnet-sonarscanner
                             dotnet sonarscanner begin \
