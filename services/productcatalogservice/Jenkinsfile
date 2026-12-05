@@ -120,7 +120,7 @@ pipeline {
                 )]) {
                     sh """
                         kubectl set image deployment/productcatalogservice \
-                        server=mohammed102002/productcatalogservice:${env.SHORT_SHA} \
+                        server=mohammed102003/productcatalogservice:${env.SHORT_SHA} \
                         -n boutique
                     """
                 }

@@ -100,7 +100,7 @@ pipeline {
                 )]) {
                     sh """
                         kubectl set image deployment/currencyservice \
-                          currencyservice=mohammed102002/currencyservice:${env.SHORT_SHA} \
+                          currencyservice=mohammed102003/currencyservice:${env.SHORT_SHA} \
                           -n boutique
                     """
                 }
