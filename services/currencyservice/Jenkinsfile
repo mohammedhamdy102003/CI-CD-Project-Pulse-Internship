@@ -1,0 +1,120 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/mohammedhamdy102003/CI-CD-Project-Pulse-Internship.git'
+                script {
+                    env.SHORT_SHA = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                dir('services/currencyservice') {
+                    sh '''
+                        docker run --rm \
+                          -v "$PWD:/app" \
+                          -w /app \
+                          node:24.20.0-alpine \
+                          sh -c "apk add --no-cache python3 make g++ && npm ci && npm test"
+                    '''
+                }
+            }
+        }
+
+        stage('SonarQube Scan') {
+            steps {
+                dir('services/currencyservice') {
+                    script {
+                        def scannerHome = tool 'sonar-scanner'
+                        withSonarQubeEnv('sonarqube-server') {
+                            sh """
+                                ${scannerHome}/bin/sonar-scanner \
+                                  -Dsonar.projectKey=currencyservice \
+                                  -Dsonar.sources=.
+                            """
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                dir('services/currencyservice') {
+                    sh "docker build -t currencyservice:${env.SHORT_SHA} ."
+                }
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                sh "trivy image --exit-code 1 --severity HIGH,CRITICAL currencyservice:${env.SHORT_SHA}"
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    script {
+                        def localImage = "currencyservice:${env.SHORT_SHA}"
+                        def remoteImage = "${env.DOCKER_USERNAME}/currencyservice:${env.SHORT_SHA}"
+
+                        sh '''
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                        '''
+                        sh "docker tag ${localImage} ${remoteImage}"
+                        sh "docker push ${remoteImage}"
+                    }
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl set image deployment/currencyservice \
+                          currencyservice=mohammed102003/currencyservice:${env.SHORT_SHA} \
+                          -n boutique
+                    """
+                }
+            }
+        }
+
+        stage('Verify Rollout') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl rollout status deployment/currencyservice \
+                          -n boutique --timeout=120s
+                    """
+                }
+            }
+        }
+    }
+}
