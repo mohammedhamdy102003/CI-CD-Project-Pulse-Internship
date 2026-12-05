@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -90,13 +91,16 @@ pipeline {
 
         stage('Deploy to Kubernetes') {
             steps {
+                script {
+                    env.DEPLOYMENT_ATTEMPTED = 'true'
+                }
                 withCredentials([file(
                     credentialsId: 'jenkins-kubeconfig',
                     variable: 'KUBECONFIG'
                 )]) {
                     sh """
                         kubectl set image deployment/currencyservice \
-                          currencyservice=mohammed102003/currencyservice:${env.SHORT_SHA} \
+                          currencyservice=mohammed102002/currencyservice:${env.SHORT_SHA} \
                           -n boutique
                     """
                 }
@@ -117,4 +121,38 @@ pipeline {
             }
         }
     }
+
+    post {
+        success {
+            withCredentials([string(credentialsId: 'slack-webhook', variable: 'SLACK_WEBHOOK')]) {
+                sh '''
+                    curl -sS -X POST \
+                      -H 'Content-type: application/json' \
+                      --data '{"text":"SUCCESS: Currency Service Pipeline completed successfully."}' \
+                      "$SLACK_WEBHOOK" || true
+                '''
+            }
+        }
+
+        failure {
+            script {
+                if (env.DEPLOYMENT_ATTEMPTED == 'true') {
+                    echo 'Rolling back Currency Service...'
+                    withCredentials([file(credentialsId: 'jenkins-kubeconfig', variable: 'KUBECONFIG')]) {
+                        sh 'kubectl rollout undo deployment/currencyservice -n boutique || true'
+                    }
+                }
+            }
+
+            withCredentials([string(credentialsId: 'slack-webhook', variable: 'SLACK_WEBHOOK')]) {
+                sh '''
+                    curl -sS -X POST \
+                      -H 'Content-type: application/json' \
+                      --data '{"text":"FAILURE: Currency Service Pipeline failed. Check Jenkins."}' \
+                      "$SLACK_WEBHOOK" || true
+                '''
+            }
+        }
+    }
 }
+
