@@ -106,7 +106,7 @@ pipeline {
                 )]) {
                     sh """
                         kubectl set image deployment/cartservice \
-                          cartservice=mohammed102002/cartservice:${env.SHORT_SHA} \
+                          cartservice=mohammed102003/cartservice:${env.SHORT_SHA} \
                           -n boutique
                     """
                 }

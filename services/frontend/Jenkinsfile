@@ -118,7 +118,7 @@ pipeline {
                 )]) {
                     sh """
                         kubectl set image deployment/frontend \
-                        server=mohammed102002/frontend:${env.SHORT_SHA} \
+                        server=mohammed102003/frontend:${env.SHORT_SHA} \
                         -n boutique
                     """
                 }
