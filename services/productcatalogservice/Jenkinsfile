@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -5,10 +6,13 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: 'main', url: 'https://github.com/mohammedhamdy102003/CI-CD-Project-Pulse-Internship.git'
-                          env.SHORT_SHA = sh(
+
+                script {
+                    env.SHORT_SHA = sh(
                         script: "git rev-parse --short HEAD",
                         returnStdout: true
                     ).trim()
+                }
             }
         }
 
@@ -36,23 +40,24 @@ pipeline {
             }
         }
 
-stage('SonarQube Scan') {
-    steps {
-        dir('services/productcatalogservice') {
-            script {
-                def scannerHome = tool 'sonar-scanner'
+        stage('SonarQube Scan') {
+            steps {
+                dir('services/productcatalogservice') {
+                    script {
+                        def scannerHome = tool 'sonar-scanner'
 
-                withSonarQubeEnv('sonarqube-server') {
-                    sh """
-                        ${scannerHome}/bin/sonar-scanner \
-                        -Dsonar.projectKey=productcatalogservice \
-                        -Dsonar.sources=.
-                    """
+                        withSonarQubeEnv('sonarqube-server') {
+                            sh """
+                                ${scannerHome}/bin/sonar-scanner \
+                                -Dsonar.projectKey=productcatalogservice \
+                                -Dsonar.sources=.
+                            """
+                        }
+                    }
                 }
             }
         }
-    }
-}
+
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
@@ -61,8 +66,8 @@ stage('SonarQube Scan') {
             }
         }
 
-        stage('Build Docker Image'){
-            steps{
+        stage('Build Docker Image') {
+            steps {
                 dir('services/productcatalogservice') {
                     script {
                         def imageName = "productcatalogservice:${env.SHORT_SHA}"
@@ -71,15 +76,16 @@ stage('SonarQube Scan') {
                 }
             }
         }
+
         stage('Trivy Scan') {
-            steps{
-                dir('services/productcatalogservice'){
-                    script{
+            steps {
+                dir('services/productcatalogservice') {
+                    script {
                         def imageName = "productcatalogservice:${env.SHORT_SHA}"
                         sh "trivy image --exit-code 1 --severity HIGH,CRITICAL ${imageName}"
                     }
                 }
-}            }
+            }
         }
     }
 }
