@@ -1,0 +1,132 @@
+
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/mohammedhamdy102003/CI-CD-Project-Pulse-Internship.git'
+
+                script {
+                    env.SHORT_SHA = sh(
+                        script: "git rev-parse --short HEAD",
+                        returnStdout: true
+                    ).trim()
+                }
+            }
+        }
+        stage('Unit Test') {
+            steps {
+                dir('services/frontend') {
+                    sh 'go test -v ./...'
+                }
+            }
+            post {
+                success {
+                    echo 'Unit test passed'
+                }
+                failure {
+                    echo 'Unit test failed'
+                }
+            }
+        }
+        stage('Build') {
+            steps {
+                dir('services/frontend') {
+                    sh 'go build -o frontend'
+                }
+            }
+        }
+
+        stage('SonarQube Scan') {
+            steps {
+                dir('services/frontend') {
+                    script {
+                        def scannerHome = tool 'sonar-scanner'
+                        withSonarQubeEnv('sonarqube-server') {
+                            sh """
+                                ${scannerHome}/bin/sonar-scanner \
+                                -Dsonar.projectKey=frontend \
+                                -Dsonar.sources=.
+                            """
+                        }
+                    }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        stage('Build Docker Image') {
+            steps {
+                dir('services/frontend') {
+                    script {
+                        def imageName = "frontend:${env.SHORT_SHA}"
+                        sh "docker build -t ${imageName} ."
+                    }
+                }
+            }
+        }
+        stage('Trivy Scan') {
+            steps {
+                dir('services/frontend') {
+                    script {
+                        def imageName = "frontend:${env.SHORT_SHA}"
+                        sh "trivy image --exit-code 1 --severity HIGH,CRITICAL ${imageName}"
+                    }
+                }
+            }
+        }
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    script {
+                        def localImage = "frontend:${env.SHORT_SHA}"
+                        def remoteImage = "${env.DOCKER_USERNAME}/frontend:${env.SHORT_SHA}"
+                        sh '''
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                        '''
+                        sh "docker tag ${localImage} ${remoteImage}"
+                        sh "docker push ${remoteImage}"
+                    }
+                }
+            }
+        }
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl set image deployment/frontend \
+                        server=mohammed102003/frontend:${env.SHORT_SHA} \
+                        -n boutique
+                    """
+                }
+            }
+        }
+        stage('Verify Rollout') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'jenkins-kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh """
+                        kubectl rollout status deployment/frontend \
+                        -n boutique --timeout=120s
+                    """
+                }
+            }
+        }
+
+    }
+}
