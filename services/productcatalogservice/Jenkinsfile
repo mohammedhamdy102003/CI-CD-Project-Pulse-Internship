@@ -1,0 +1,60 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/mohammedhamdy102003/CI-CD-Project-Pulse-Internship.git'
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                dir('services/productcatalogservice') {
+                    sh 'go test -v ./...'
+                }
+            }
+            post {
+                success {
+                    echo 'Unit test passed'
+                }
+                failure {
+                    echo 'Unit test failed'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('services/productcatalogservice') {
+                    sh 'go build -o productcatalogservice'
+                }
+            }
+        }
+
+stage('SonarQube Scan') {
+    steps {
+        dir('services/productcatalogservice') {
+            script {
+                def scannerHome = tool 'sonar-scanner'
+
+                withSonarQubeEnv('sonarqube-server') {
+                    sh """
+                        ${scannerHome}/bin/sonar-scanner \
+                        -Dsonar.projectKey=productcatalogservice \
+                        -Dsonar.sources=.
+                    """
+                }
+            }
+        }
+    }
+}
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+    }
+}
