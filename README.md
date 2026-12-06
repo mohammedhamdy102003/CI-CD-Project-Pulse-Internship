@@ -346,28 +346,28 @@ The goal: change one line in the frontend, push it, and see the new version runn
 
 | Service | Screenshot |
 |---|---|
-| frontend | ![frontend pipeline](docs/screenshots/pipeline-frontend.png) |
-| productcatalogservice | ![productcatalogservice pipeline](docs/screenshots/pipeline-productcatalogservice.png) |
-| currencyservice | ![currencyservice pipeline](docs/screenshots/pipeline-currencyservice.png) |
-| cartservice | ![cartservice pipeline](docs/screenshots/pipeline-cartservice.png) |
+| frontend | ![frontend pipeline](docs/screenshots/pipeline-frontend.PNG) |
+| productcatalogservice | ![productcatalogservice pipeline](docs/screenshots/pipeline-productcatalogservice.PNG) |
+| currencyservice | ![currencyservice pipeline](docs/screenshots/pipeline-currencyservice.PNG) |
+| cartservice | ![cartservice pipeline](docs/screenshots/pipeline-cartservice.PNG) |
 
 ### Quality, security and registry
 
 | What | Screenshot |
 |---|---|
-| SonarQube dashboard | ![SonarQube dashboard](docs/screenshots/sonarqube-dashboard.png) |
-| Trivy scan output | ![Trivy scan](docs/screenshots/trivy-scan.png) |
-| Images on Docker Hub (short SHA tags) | ![Docker Hub](docs/screenshots/dockerhub-images.png) |
-| Slack notification | ![Slack notification](docs/screenshots/slack-notification.png) |
+| SonarQube dashboard | ![SonarQube dashboard](docs/screenshots/sonarqube-dashboard.PNG) |
+| Trivy scan output | ![Trivy scan](docs/screenshots/trivy-scan.PNG) |
+| Images on Docker Hub (short SHA tags) | ![Docker Hub](docs/screenshots/dockerhub-images.PNG) |
+| Slack notification | ![Slack notification](docs/screenshots/slack-notification.PNG) |
 
 ### Kubernetes and the running shop
 
 | What | Screenshot |
 |------|
-| `kubectl get pods -n boutique` | ![pods](docs/screenshots/kubectl-get-pods.png) |
-| Ingress | ![ingress](docs/screenshots/kubectl-get-ingress.png) |
-| NetworkPolicy blocking and allowing traffic | ![network policy](docs/screenshots/network-policy-test.png) |
-| The shop open in the browser | ![shop](docs/screenshots/shop-browser.png) |
+| `kubectl get pods -n boutique` | ![pods](docs/screenshots/kubectl-get-pods.PNG) |
+| Ingress | ![ingress](docs/screenshots/kubectl-get-ingress.PNG) |
+| NetworkPolicy blocking and allowing traffic | ![network policy](docs/screenshots/network-policy-test.PNG) |
+| The shop open in the browser | ![shop](docs/screenshots/shop-browser.PNG) |
 
 ---
 
