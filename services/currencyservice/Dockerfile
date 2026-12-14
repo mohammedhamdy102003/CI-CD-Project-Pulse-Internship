@@ -32,7 +32,7 @@ RUN npm install --only=production
 
 FROM alpine:3.24.1
 
-RUN apk upgrade --no-cache && apk add --no-cache nodejs
+RUN apk update && apk upgrade --no-cache && apk add --no-cache nodejs
 
 WORKDIR /usr/src/app
 
