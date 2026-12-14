@@ -142,13 +142,15 @@ pipeline {
             }
         }
 
-        
+        // ==========================================
+        // ROLLBACK TEST - Uncomment only when testing
+        // ==========================================
 
-         stage('Test Rollback') {
-             steps {
-                 error('Intentional failure to test rollback')
-             }
-         }
+        // stage('Test Rollback') {
+         //    steps {
+        //         error('Intentional failure to test rollback')
+        //     }
+        // }
     }
 
     post {
