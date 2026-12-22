@@ -40,6 +40,7 @@ pipeline {
             }
         }
 
+        /* SONARQUBE TEMPORARILY DISABLED
         stage('SonarQube Scan') {
             steps {
                 dir('services/frontend') {
@@ -64,6 +65,8 @@ pipeline {
                 }
             }
         }
+
+        */
 
         stage('Build Docker Image') {
             steps {

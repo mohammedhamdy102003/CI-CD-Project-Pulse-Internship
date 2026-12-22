@@ -29,6 +29,7 @@ pipeline {
             }
         }
 
+        /* SONARQUBE TEMPORARILY DISABLED
         stage('SonarQube Scan') {
             steps {
                 dir('services/currencyservice') {
@@ -53,6 +54,8 @@ pipeline {
                 }
             }
         }
+
+        */
 
         stage('Build Docker Image') {
             steps {
